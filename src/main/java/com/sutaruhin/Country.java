@@ -12,6 +12,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class Country {
 
+	// コメント
 	@Id
 	private String code;
 	private String name;

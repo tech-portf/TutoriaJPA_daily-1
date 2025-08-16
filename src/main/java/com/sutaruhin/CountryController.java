@@ -9,10 +9,17 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.TransactionStatus;
+import org.springframework.transaction.support.DefaultTransactionDefinition;
+
 @Controller
 @RequestMapping("country")
 public class CountryController {
 
+    @Autowired
+    private PlatformTransactionManager transactionManager;
 	@Autowired
 	private CountryService service;
 
@@ -37,10 +44,17 @@ public class CountryController {
 	@PostMapping("/detail")
 	public String postCountry(@RequestParam String code ,@RequestParam  String name,@RequestParam  int population) {
 
-		service.update(code, name, population);
+        TransactionDefinition def = new DefaultTransactionDefinition();
+        TransactionStatus status = transactionManager.getTransaction(def);
+	    try {
+	        service.update(code, name, population);
 
-		// /listへのgetリクエスト
-		return "redirect:list";
+            transactionManager.commit(status); // 成功したらコミット
+	        return "redirect:list";
+	    } catch (IllegalArgumentException e) {
+            transactionManager.rollback(status); // エラーでロールバック
+	    	return "redirect:list";
+	    }
 	}
 
 	@GetMapping("/delete")
